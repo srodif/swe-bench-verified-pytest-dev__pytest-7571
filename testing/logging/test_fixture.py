@@ -274,3 +274,26 @@ def test_log_report_captures_according_to_config_option_upon_failure(testdir):
         ["*Print message*", "*INFO log message*", "*WARNING log message*"]
     )
     assert result.ret == 1
+
+
+def test_caplog_handler_level_restored_after_test(testdir):
+    """Ensure that the caplog handler level is restored after the test ends."""
+    testdir.makepyfile(
+        """
+        import logging
+
+        def test_sets_handler_level(caplog):
+            caplog.set_level(42)
+            assert caplog.handler.level == 42
+
+        def test_handler_level_is_restored(caplog):
+            # The handler level should be restored to its original value (0)
+            assert caplog.handler.level == 0
+        """
+    )
+    result = testdir.runpytest("-v")
+    assert result.ret == 0
+    result.stdout.fnmatch_lines([
+        "*test_sets_handler_level*PASSED*",
+        "*test_handler_level_is_restored*PASSED*",
+    ])
